@@ -143,6 +143,5 @@ SIMPLE_JWT = {
 }
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
-    "https://django-blog-8kz7.onrender.com",
 ]
 CORS_ALLOW_CREDENTIALS = True
