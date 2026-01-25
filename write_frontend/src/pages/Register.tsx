@@ -1,10 +1,12 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { BASE_URL } from "@/constants/BaseUrl";
 import api from "@/lib/axios";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
 const Register = () => {
     const [formValues, setFormValues] = useState({
@@ -13,10 +15,19 @@ const Register = () => {
         password: "",
         password2: "",
     });
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+
     const handleFormSubmission = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+
+        if (formValues.password !== formValues.password2) {
+            toast.error("Passwords do not match");
+            return;
+        }
+
         try {
+            setLoading(true);
             const res = await api.post(`${BASE_URL}/api/accounts/register/`, {
                 username: formValues.username,
                 email: formValues.email,
@@ -26,119 +37,160 @@ const Register = () => {
             console.log(res.data);
             toast.success("Account created! Login to proceed");
             navigate("/login");
-        } catch (error) {
+        } catch (error: unknown) {
             console.log(error);
 
-            toast.error("Something went wrong. Please try again later!");
+            toast.error("Something went wrong")
+        } finally {
+            setLoading(false);
         }
     };
-    return (
-        <section className="bg-gray-50 dark:bg-gray-900">
-            <div className="flex flex-col items-center justify-center px-6 py-8 mx-auto md:h-screen lg:py-0">
-                <div className="w-full bg-white rounded-lg shadow dark:border md:mt-0 sm:max-w-md xl:p-0 dark:bg-gray-800 dark:border-gray-700">
-                    <div className="p-6 space-y-4 md:space-y-6 sm:p-8">
-                        <h1 className="text-xl font-bold leading-tight tracking-tight text-gray-900 md:text-2xl dark:text-white">
-                            Create an account
-                        </h1>
-                        <form
-                            onSubmit={handleFormSubmission}
-                            className="space-y-4 md:space-y-6"
-                            action="#"
-                        >
-                            <div>
-                                <Label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Your Username
-                                </Label>
-                                <Input
-                                    onChange={(e) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            username: e.target.value,
-                                        }))
-                                    }
-                                    value={formValues.username}
-                                    type="username"
-                                    name="username"
-                                    id="username"
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                    placeholder="James Cook"
-                                />
-                            </div>
-                            <div>
-                                <Label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Your email
-                                </Label>
-                                <Input
-                                    onChange={(e) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            email: e.target.value,
-                                        }))
-                                    }
-                                    type="email"
-                                    name="email"
-                                    id="email"
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                    placeholder="name@company.com"
-                                />
-                            </div>
-                            <div>
-                                <Label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Password
-                                </Label>
-                                <Input
-                                    onChange={(e) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            password: e.target.value,
-                                        }))
-                                    }
-                                    type="password"
-                                    name="password"
-                                    id="password"
-                                    placeholder="••••••••"
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <Label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Confirm password
-                                </Label>
-                                <Input
-                                    onChange={(e) =>
-                                        setFormValues((prev) => ({
-                                            ...prev,
-                                            password2: e.target.value,
-                                        }))
-                                    }
-                                    type="password"
-                                    name="password2"
-                                    id="password2"
-                                    placeholder="••••••••"
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                />
-                            </div>
 
-                            <button
-                                type="submit"
-                                className="w-full text-white bg-black hover:bg-primary-700 focus:ring-4 focus:outline-none focus:ring-primary-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"
+    return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+            <div className="w-full max-w-md">
+                <div className="text-center mb-8">
+                    <Link to="/" className="text-3xl font-bold text-gray-900">
+                        Write.
+                    </Link>
+                    <p className="mt-2 text-sm text-gray-600">
+                        Create your account and start writing
+                    </p>
+                </div>
+
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sm:p-8">
+                    <h1 className="text-2xl font-bold text-gray-900 mb-6">
+                        Create an account
+                    </h1>
+
+                    <form onSubmit={handleFormSubmission} className="space-y-5">
+                        <div className="space-y-2">
+                            <Label htmlFor="username" className="text-sm font-medium text-gray-900">
+                                Username
+                            </Label>
+                            <Input
+                                id="username"
+                                type="text"
+                                name="username"
+                                value={formValues.username}
+                                onChange={(e) =>
+                                    setFormValues((prev) => ({
+                                        ...prev,
+                                        username: e.target.value,
+                                    }))
+                                }
+                                placeholder="johndoe"
+                                required
+                                disabled={loading}
+                                className="w-full"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="email" className="text-sm font-medium text-gray-900">
+                                Email
+                            </Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                name="email"
+                                value={formValues.email}
+                                onChange={(e) =>
+                                    setFormValues((prev) => ({
+                                        ...prev,
+                                        email: e.target.value,
+                                    }))
+                                }
+                                placeholder="name@example.com"
+                                required
+                                disabled={loading}
+                                className="w-full"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="password" className="text-sm font-medium text-gray-900">
+                                Password
+                            </Label>
+                            <Input
+                                id="password"
+                                type="password"
+                                name="password"
+                                value={formValues.password}
+                                onChange={(e) =>
+                                    setFormValues((prev) => ({
+                                        ...prev,
+                                        password: e.target.value,
+                                    }))
+                                }
+                                placeholder="••••••••"
+                                required
+                                disabled={loading}
+                                className="w-full"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="password2" className="text-sm font-medium text-gray-900">
+                                Confirm Password
+                            </Label>
+                            <Input
+                                id="password2"
+                                type="password"
+                                name="password2"
+                                value={formValues.password2}
+                                onChange={(e) =>
+                                    setFormValues((prev) => ({
+                                        ...prev,
+                                        password2: e.target.value,
+                                    }))
+                                }
+                                placeholder="••••••••"
+                                required
+                                disabled={loading}
+                                className="w-full"
+                            />
+                        </div>
+
+                        <Button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full"
+                        >
+                            {loading ? (
+                                <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Creating account...
+                                </>
+                            ) : (
+                                "Create account"
+                            )}
+                        </Button>
+                    </form>
+
+                    <div className="mt-6 text-center">
+                        <p className="text-sm text-gray-600">
+                            Already have an account?{" "}
+                            <Link
+                                to="/login"
+                                className="font-semibold text-blue-600 hover:text-blue-700 hover:underline"
                             >
-                                Create an account
-                            </button>
-                            <p className="text-sm font-light text-gray-500 dark:text-gray-400">
-                                Already have an account?{" "}
-                                <Link
-                                    to={"/login"}
-                                    className="font-medium text-primary-600 hover:underline dark:text-primary-500"
-                                >
-                                    Login here
-                                </Link>
-                            </p>
-                        </form>
+                                Log in
+                            </Link>
+                        </p>
                     </div>
                 </div>
+
+                <div className="mt-6 text-center">
+                    <Link
+                        to="/"
+                        className="text-sm text-gray-600 hover:text-gray-900 hover:underline"
+                    >
+                        ← Back to home
+                    </Link>
+                </div>
             </div>
-        </section>
+        </div>
     );
 };
 
