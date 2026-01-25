@@ -11,26 +11,28 @@ import { Label } from "@/components/ui/label";
 import { useState, type FormEvent } from "react";
 import MDEditor from "@uiw/react-md-editor";
 import Footer from "@/components/shared/Footer";
-import NavbarMain from "@/components/shared/NavbarMain";
 import { BASE_URL } from "@/constants/BaseUrl";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import { useTokenCheck } from "@/hooks/useTokenCheck";
 import api from "@/lib/axios";
-import { HomeIcon, Pen } from "lucide-react";
+import { HomeIcon, LogOut, Pen, Plus } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 const Create = () => {
-    const navigate = useNavigate();
+    const router = useNavigate();
     const tokenCheck = useTokenCheck();
     if (!tokenCheck) {
-        navigate("/login");
+        router("/login");
     }
     const [value, setValue] = useState("");
     const [title, setTitle] = useState("");
-    const authenticationToken = localStorage.getItem("access-token");
+    const [loading, setLoading] = useState(false)
+    const authenticated = !!localStorage.getItem("access-token");
     const handleBlogSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!authenticationToken) return;
+        if (!authenticated) return;
         try {
+            setLoading(true)
             const res = await api.post(
                 `${BASE_URL}/api/blog/`,
                 {
@@ -39,22 +41,57 @@ const Create = () => {
                 },
                 {
                     headers: {
-                        Authorization: `Bearer ${authenticationToken}`,
+                        Authorization: `Bearer ${authenticated}`,
                     },
                 },
             );
             toast.success("Blog Posted !");
-            navigate(`/${res.data.id}`);
+            router(`/${res.data.id}`);
             console.log(res.data);
         } catch (error) {
             toast.error("Something went wrong! Try again later");
             console.log(error);
             JSON.stringify(error, null, 2);
+        } finally {
+            setLoading(false)
         }
     };
     return (
         <div className="px-28">
-            <NavbarMain />
+            <nav className=" h-14 flex items-center justify-between">
+                <Link to={"/"} className="text-lg   font-bold">
+                    Write.
+                </Link>
+
+                {authenticated ? (
+                    <div className="flex items-center gap-4">
+                        <Button className="cursor-pointer" onClick={() => router("/create")}>
+                            <Plus />
+                            Create a blog
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                if (!authenticated) return;
+                                localStorage.removeItem("access-token");
+                                toast.success("Logged out");
+                                router("/");
+                            }}
+                            variant={"secondary"}
+                            className="hover:cursor-pointer"
+                        >
+                            <LogOut />
+                            Logout
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="space-x-4  ">
+                        <Button onClick={() => router("/login")}>Login</Button>
+                        <Button onClick={() => router("/register")} variant={"secondary"}>
+                            Create Account
+                        </Button>
+                    </div>
+                )}
+            </nav>
             <Breadcrumb className="my-4">
                 <BreadcrumbList>
                     <BreadcrumbItem>
@@ -90,7 +127,7 @@ const Create = () => {
                         onChange={(val) => setValue(val || "")}
                     />
                 </div>
-                <Button className="text-sm hover:cursor-pointer">Submit</Button>
+                <Button disabled={loading} className="text-sm hover:cursor-pointer">{loading ? <Spinner /> : "Submit"}</Button>
             </form>
             <Footer />
         </div>

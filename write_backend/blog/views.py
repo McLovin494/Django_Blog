@@ -5,6 +5,7 @@ from .serializers import BlogPostSerializer
 from rest_framework.response import Response
 from rest_framework import status
 from django.shortcuts import get_object_or_404
+from django.db.models import Q
 
 
 class BlogGetPostView(APIView):
@@ -17,7 +18,14 @@ class BlogGetPostView(APIView):
         return super().get_permissions()
 
     def get(self, request):
+        search = (request.query_params.get("search") or "").split("/")[0]
+        print(search)
         posts = BlogPost.objects.all()
+        if search:
+            posts = posts.filter(
+                Q(title__icontains=search) | Q(content__icontains=search)
+            )
+            print(posts)
         serializer = BlogPostSerializer(posts, many=True)
         return Response(serializer.data)
 

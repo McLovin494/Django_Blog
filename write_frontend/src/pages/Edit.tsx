@@ -1,6 +1,4 @@
 import Footer from "@/components/shared/Footer";
-import NavbarMain from "@/components/shared/NavbarMain";
-
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -15,9 +13,10 @@ import { BASE_URL } from "@/constants/BaseUrl";
 import api from "@/lib/axios";
 import type { BlogType } from "@/lib/types";
 import MDEditor from "@uiw/react-md-editor";
-import { Edit2, HomeIcon } from "lucide-react";
+import { Edit2, HomeIcon, LogOut, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 const Edit = () => {
     const { id } = useParams();
@@ -27,7 +26,7 @@ const Edit = () => {
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
     const [loading, setLoading] = useState(true);
-
+    const authenticated = !!localStorage.get("access-token")
     // Fetch blog by ID
     useEffect(() => {
         const fetchBlog = async () => {
@@ -70,7 +69,40 @@ const Edit = () => {
 
     return (
         <div className="px-28">
-            <NavbarMain />
+            <nav className=" h-14 flex items-center justify-between">
+                <Link to={"/"} className="text-lg   font-bold">
+                    Write.
+                </Link>
+
+                {authenticated ? (
+                    <div className="flex items-center gap-4">
+                        <Button className="cursor-pointer" onClick={() => navigate("/create")}>
+                            <Plus />
+                            Create a blog
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                if (!authenticated) return;
+                                localStorage.removeItem("access-token");
+                                toast.success("Logged out");
+                                navigate("/");
+                            }}
+                            variant={"secondary"}
+                            className="hover:cursor-pointer"
+                        >
+                            <LogOut />
+                            Logout
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="space-x-4  ">
+                        <Button onClick={() => navigate("/login")}>Login</Button>
+                        <Button onClick={() => navigate("/register")} variant={"secondary"}>
+                            Create Account
+                        </Button>
+                    </div>
+                )}
+            </nav>
             <Breadcrumb className="my-4">
                 <BreadcrumbList>
                     <BreadcrumbItem>

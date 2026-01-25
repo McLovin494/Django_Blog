@@ -1,4 +1,9 @@
-from .views import BlogGetPostView, BlogGetByIdView, BlogDeleteView, BlogUpdateView
+from .views import (
+    BlogGetPostView,
+    BlogGetByIdView,
+    BlogDeleteView,
+    BlogUpdateView,
+)
 from django.urls import path
 
 urlpatterns = [
