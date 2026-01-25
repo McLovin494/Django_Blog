@@ -141,5 +141,8 @@ SIMPLE_JWT = {
     "SIGNING_KEY": SECRET_KEY,  #  Django secret key
     "AUTH_HEADER_TYPES": ("Bearer",),  # Authorization: Bearer <token>
 }
-CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "https://django-blog-8kz7.onrender.com",
+]
 CORS_ALLOW_CREDENTIALS = True
