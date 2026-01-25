@@ -26,15 +26,18 @@ import type { BlogType } from "@/lib/types";
 import MDEditor from "@uiw/react-md-editor";
 import { toast } from "sonner";
 import useCurrentUserId from "@/hooks/useCurrentUserId";
-import { HomeIcon, LogOut, Plus } from "lucide-react";
+import { HomeIcon, LogOut, Menu, Plus, Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 const Details = () => {
     const { id } = useParams();
     const [blog, setBlog] = useState<BlogType>();
-    const router = useNavigate()
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false)
     const [deleteLoading, setDeleteLoading] = useState(false)
+    const [searchTerm, setSearchTerm] = useState("");
+
+    const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
     useEffect(() => {
 
         const fetchBlogById = async () => {
@@ -53,6 +56,15 @@ const Details = () => {
         };
         fetchBlogById();
     }, [id]);
+    useEffect(() => {
+        const timeout = setTimeout(async () => {
+            const res = await api.get(`${BASE_URL}/api/blog/    ?search=${searchTerm}/`)
+            console.log(res.data)
+        }, 1000);
+        return () => {
+            clearTimeout(timeout)
+        }
+    }, [searchTerm])
     const handleDeleteBlog = async () => {
         try {
             setDeleteLoading(true)
@@ -70,41 +82,89 @@ const Details = () => {
     const authenticated = !!localStorage.getItem("access-token")
 
     return (
-        <div className="px-28">
-            <nav className=" h-14 flex items-center justify-between">
+        <div className="px-10">
+            <nav className="relative  h-14 flex items-center justify-between">
                 <Link to={"/"} className="text-lg   font-bold">
                     Write.
                 </Link>
-
-                {authenticated ? (
-                    <div className="flex items-center gap-4">
-                        <Button className="cursor-pointer" onClick={() => router("/create")}>
-                            <Plus />
-                            Create a blog
-                        </Button>
-                        <Button
-                            onClick={() => {
-                                if (!authenticated) return;
-                                localStorage.removeItem("access-token");
-                                toast.success("Logged out");
-                                router("/");
-                            }}
-                            variant={"secondary"}
-                            className="hover:cursor-pointer"
-                        >
-                            <LogOut />
-                            Logout
-                        </Button>
-                    </div>
-                ) : (
-                    <div className="space-x-4  ">
-                        <Button onClick={() => router("/login")}>Login</Button>
-                        <Button onClick={() => router("/register")} variant={"secondary"}>
-                            Create Account
-                        </Button>
-                    </div>
-                )}
+                <Menu className="hover:cursor-pointer" onClick={() => setIsMobileNavOpen(prev => !prev)} />
             </nav>
+            {isMobileNavOpen && (
+
+                <div className="    ">
+
+                    <Dialog>
+                        <DialogTrigger className="w-full">
+                            <div className="flex bg-gray-200 p-2 rounded-sm items-center gap-2">
+                                <Search color="gray" size={14} />
+                                <div className="text-muted-foreground">Search</div>
+
+                            </div>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Search for blogs</DialogTitle>
+                                <DialogDescription className="relative">
+                                    <input
+                                        type="text"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        placeholder="Search Blogs..."
+                                        className="px-4 py-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    />
+
+                                    {searchTerm && (
+                                        <ul className="absolute top-full left-0 mt-1 w-full bg-white border border-gray-300 shadow-md rounded-md z-10">
+                                            <li>
+                                                <Link to={`/blogs/?search=${encodeURIComponent(searchTerm)}`}>
+                                                    <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer">
+                                                        <span>Search for </span>
+                                                        <span className="text-blue-500">&quot;{searchTerm}&quot;</span>
+                                                    </div>
+                                                </Link>
+                                            </li>
+                                        </ul>
+                                    )}
+                                </DialogDescription>
+
+                            </DialogHeader>
+                        </DialogContent>
+                    </Dialog>
+                    {authenticated ? (
+
+                        <div className="flex  flex-col">
+                            <Button className="cursor-pointer my-4" onClick={() => navigate("/create")}>
+                                <Plus />
+                                Create a blog
+                            </Button>
+
+                            <Button
+                                onClick={() => {
+                                    if (!authenticated) return;
+                                    localStorage.removeItem("access-token");
+                                    toast.success("Logged out");
+                                    navigate("/");
+                                }}
+                                variant={"secondary"}
+                                className="hover:cursor-pointer"
+                            >
+                                <LogOut />
+                                Logout
+                            </Button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col space-y-3">
+                            <div></div>
+                            <Button onClick={() => navigate("/login")}>Login</Button>
+                            <Button onClick={() => navigate("/register")} variant={"secondary"}>
+                                Create Account
+                            </Button>
+                        </div>
+
+                    )}
+
+                </div>
+            )}
             <Breadcrumb>
                 <BreadcrumbList>
                     <BreadcrumbItem>
@@ -127,7 +187,7 @@ const Details = () => {
                     <DetailsSkeleton />
                 ) : (
                     <>
-                        <h1 className="text-4xl font-bold">{blog?.title}</h1>
+                        <h1 className="text-2xl font-bold">{blog?.title}</h1>
 
                         <div className="text-muted-foreground mt-4 flex space-x-4">
                             <div className="text-xs">{blog?.author.username}</div>
@@ -172,7 +232,7 @@ const Details = () => {
                         </div>
 
                         <p data-color-mode="light" className="mt-10">
-                            <MDEditor.Markdown source={blog?.content} />
+                            <MDEditor.Markdown source={blog?.content} style={{ fontSize: "12px" }} />
                         </p>
                     </>
                 )}
